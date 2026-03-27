@@ -1,0 +1,10 @@
+# Imágenes de proyectos (se suben por FTP, no por git)
+imagenes/*/
+
+# Datos sensibles
+admin/.env
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
