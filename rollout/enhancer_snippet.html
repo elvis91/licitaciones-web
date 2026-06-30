@@ -1,0 +1,79 @@
+<!-- video-enhancer-v2 :: publica videos en galerias generadas para solo-imagenes -->
+<script>
+(function(){
+  var RX = /\.(mp4|mov|webm|m4v)(\?|#|$)/i;
+  function isVid(u){ return RX.test(u || ''); }
+  function mkVideo(src, cover){
+    var v = document.createElement('video');
+    v.src = (src.indexOf('#') >= 0) ? src : src + '#t=0.1';
+    v.muted = true; v.preload = 'metadata';
+    v.playsInline = true; v.setAttribute('playsinline','');
+    if (cover) v.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block;';
+    return v;
+  }
+  function overlay(size){
+    var s = document.createElement('span');
+    s.textContent = '▶';
+    s.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.35);color:#fff;font-size:' + (size||'1.4rem') + ';pointer-events:none;';
+    return s;
+  }
+  function swapImg(img, size){
+    var u = img.getAttribute('src') || '';
+    if (!isVid(u)) return;
+    var box = img.parentElement; if (!box) return;
+    box.replaceChild(mkVideo(u, true), img);
+    if (getComputedStyle(box).position === 'static') box.style.position = 'relative';
+    box.appendChild(overlay(size));
+  }
+  function scanCards(root){
+    (root || document).querySelectorAll('.galeria-preview img').forEach(function(i){ swapImg(i, '2rem'); });
+    (root || document).querySelectorAll('.thumb img').forEach(function(i){ swapImg(i, '1.3rem'); });
+  }
+  function setupLightbox(){
+    var img = document.getElementById('lightboxImage');
+    if (!img) return;
+    var info = document.getElementById('lightboxInfo');
+    var vid = document.getElementById('lightboxVideo');
+    if (!vid){
+      vid = document.createElement('video');
+      vid.id = 'lightboxVideo'; vid.className = img.className;
+      vid.controls = true; vid.playsInline = true; vid.setAttribute('playsinline','');
+      vid.style.display = 'none';
+      img.parentNode.insertBefore(vid, img.nextSibling);
+    }
+    function sync(){
+      var u = img.getAttribute('src') || '';
+      if (isVid(u)){
+        img.style.display = 'none';
+        if (vid.getAttribute('src') !== u) vid.src = u;
+        vid.style.display = 'block';
+        if (info && /^\s*Imagen\b/.test(info.textContent)) info.textContent = info.textContent.replace(/^(\s*)Imagen\b/, '$1Video');
+      } else {
+        if (vid.getAttribute('src')){ try{ vid.pause(); }catch(e){} vid.removeAttribute('src'); try{ vid.load(); }catch(e){} }
+        vid.style.display = 'none';
+        img.style.display = '';
+      }
+    }
+    new MutationObserver(sync).observe(img, { attributes:true, attributeFilter:['src'] });
+    sync();
+    var thumbs = document.getElementById('lightboxThumbs');
+    if (thumbs){
+      new MutationObserver(function(){
+        thumbs.querySelectorAll('img').forEach(function(t){
+          var tu = t.getAttribute('src') || '';
+          if (isVid(tu) && !t.dataset.vidswap){
+            t.dataset.vidswap = '1';
+            var d = t.parentElement; if (!d) return;
+            d.replaceChild(mkVideo(tu, true), t);
+            if (getComputedStyle(d).position === 'static') d.style.position = 'relative';
+            d.appendChild(overlay('1.1rem'));
+          }
+        });
+      }).observe(thumbs, { childList:true });
+    }
+  }
+  function init(){ try{ scanCards(document); }catch(e){} try{ setupLightbox(); }catch(e){} }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>

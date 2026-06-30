@@ -83,7 +83,8 @@ usort($financiamiento_filtrado, function($a, $b) {
 // CARGA DE GALERÍAS
 // =========================
 $galerias = [];
-$ext_permitidas = ['jpg', 'jpeg', 'png', 'webp', 'gif'];
+$ext_permitidas = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'mp4', 'mov', 'webm', 'm4v'];
+$ext_video = ['mp4', 'mov', 'webm', 'm4v'];
 
 if (is_dir($baseDir)) {
     $carpetas = scandir($baseDir);
@@ -106,6 +107,7 @@ if (is_dir($baseDir)) {
                 'nombre' => $file,
                 'url' => $baseUrl . '/' . rawurlencode($carpeta) . '/' . rawurlencode($file),
                 'mtime' => filemtime($rutaArchivo),
+                'tipo' => in_array($ext, $ext_video, true) ? 'video' : 'imagen',
             ];
         }
 
@@ -335,8 +337,12 @@ foreach ($galerias as $g) {
             <div class="timeline-dot-vertical"></div>
             <article class="galeria-card <?php echo $is_even ? 'card-left' : 'card-right'; ?>">
               <div class="galeria-preview" data-galeria="<?php echo $gIndex; ?>" data-index="0">
+                <?php if (($primera['tipo'] ?? 'imagen') === 'video'): ?>
+                <video src="<?php echo htmlspecialchars($primera['url']); ?>#t=0.1" muted preload="metadata" playsinline style="width:100%;height:100%;object-fit:cover;display:block;"></video>
+                <?php else: ?>
                 <img src="<?php echo htmlspecialchars($primera['url']); ?>" alt="Reporte <?php echo htmlspecialchars($gal['fecha']); ?>" loading="lazy">
-                <span class="galeria-count">&#x1F4F7; <?php echo $total; ?></span>
+                <?php endif; ?>
+                <span class="galeria-count"><?php echo (($primera['tipo'] ?? 'imagen') === 'video') ? '&#x1F3AC;' : '&#x1F4F7;'; ?> <?php echo $total; ?></span>
               </div>
               <div class="galeria-body">
                 <span class="galeria-date">&#x1F4C5; <?php echo htmlspecialchars($gal['fecha']); ?></span>
@@ -345,8 +351,13 @@ foreach ($galerias as $g) {
                 <?php if ($total > 1): ?>
                 <div class="galeria-thumbs">
                   <?php foreach (array_slice($gal['imagenes'], 1, 5) as $imgIndex => $img): ?>
-                    <div class="thumb" data-galeria="<?php echo $gIndex; ?>" data-index="<?php echo $imgIndex + 1; ?>">
+                    <div class="thumb" data-galeria="<?php echo $gIndex; ?>" data-index="<?php echo $imgIndex + 1; ?>"<?php if (($img['tipo'] ?? 'imagen') === 'video') echo ' style="position:relative;"'; ?>>
+                      <?php if (($img['tipo'] ?? 'imagen') === 'video'): ?>
+                      <video src="<?php echo htmlspecialchars($img['url']); ?>#t=0.1" muted preload="metadata" playsinline style="width:100%;height:100%;object-fit:cover;display:block;"></video>
+                      <span style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.35);color:#fff;font-size:1.4rem;pointer-events:none;">&#x25B6;</span>
+                      <?php else: ?>
                       <img src="<?php echo htmlspecialchars($img['url']); ?>" alt="Miniatura" loading="lazy">
+                      <?php endif; ?>
                     </div>
                   <?php endforeach; ?>
                   <?php if ($total > 6): ?>
@@ -589,6 +600,7 @@ foreach ($galerias as $g) {
   <button class="lightbox-close" type="button" aria-label="Cerrar">&times;</button>
   <div class="lightbox-content">
     <img id="lightboxImage" class="lightbox-image" src="" alt="Imagen ampliada">
+    <video id="lightboxVideo" class="lightbox-image" controls playsinline style="display:none;"></video>
     <div class="lightbox-thumbs" id="lightboxThumbs"></div>
   </div>
   <div class="lightbox-controls">
